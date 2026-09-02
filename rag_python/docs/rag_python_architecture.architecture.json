@@ -1,0 +1,304 @@
+{
+  "schema_version": 1,
+  "diagram_type": "architecture",
+  "meta": {
+    "title": "rag_python RAG Evaluation Architecture",
+    "output": "rag_python_architecture.html",
+    "quality_profile": "showcase",
+    "repository": {
+      "url": "https://github.com/veerpatil/RAG-Evaluation.git",
+      "revision": "a47be1759771c57d6f6e027a094e8e67e12c60e5"
+    },
+    "viewBox": [1320, 710],
+    "views": [
+      {
+        "id": "primary-eval-path",
+        "label": "Primary eval path",
+        "focus": ["cli", "env", "localInputs", "datasetGen", "evaluator", "chunkIndexer", "gemini", "ragas", "localOutputs"],
+        "note": "Follow uv run rag-evaluate from local files through retrieval, Gemini answers, RAGAS scoring, and CSV output."
+      },
+      {
+        "id": "dataset-prep",
+        "label": "Dataset prep",
+        "focus": ["localInputs", "datasetGen", "gemini", "ragas"],
+        "note": "Generate the Excel Q/A set and cached source chunks from the source PDF."
+      },
+      {
+        "id": "langsmith-track",
+        "label": "LangSmith track",
+        "focus": ["cli", "webSources", "langsmithRunner", "gemini", "langsmithCloud", "localOutputs"],
+        "note": "See the separate web-document evaluation path with hosted datasets, traces, and experiments."
+      }
+    ]
+  },
+  "components": [
+    {
+      "id": "cli",
+      "type": "frontend",
+      "label": "uv CLI Entrypoints",
+      "sublabel": "3 console scripts",
+      "pos": [50, 335],
+      "size": [205, 78],
+      "sources": [
+        { "path": "rag_python/pyproject.toml", "line": 23, "label": "project scripts" },
+        { "path": "rag_python/README.md", "line": 14, "label": "run order" }
+      ]
+    },
+    {
+      "id": "env",
+      "type": "security",
+      "label": ".env Secrets",
+      "sublabel": "GOOGLE_API_KEY + LANGSMITH_API_KEY",
+      "pos": [50, 180],
+      "size": [190, 66],
+      "tag": "local trust boundary",
+      "sources": [
+        { "path": "rag_python/rag_eval/paths.py", "line": 13, "label": ".env loading" },
+        { "path": "rag_python/rag_eval/langsmith_eval.py", "line": 133, "label": "key checks" }
+      ]
+    },
+    {
+      "id": "localInputs",
+      "type": "database",
+      "label": "Local Inputs",
+      "sublabel": "PDF, XLSX, JSON",
+      "pos": [305, 335],
+      "size": [175, 78],
+      "sources": [
+        { "path": "rag_python/rag_eval/evaluate.py", "line": 34, "label": "defaults" },
+        { "path": "rag_python/rag_eval/generate_dataset.py", "line": 25, "label": "source files" }
+      ]
+    },
+    {
+      "id": "datasetGen",
+      "type": "backend",
+      "label": "Dataset Generator",
+      "sublabel": "generate_dataset.py",
+      "pos": [305, 535],
+      "size": [175, 70],
+      "tag": "optional prep",
+      "sources": [
+        { "path": "rag_python/rag_eval/generate_dataset.py", "line": 105, "label": "main" }
+      ]
+    },
+    {
+      "id": "evaluator",
+      "type": "backend",
+      "label": "RAGAS Evaluator",
+      "sublabel": "evaluate.py orchestrator",
+      "pos": [545, 335],
+      "size": [175, 78],
+      "sources": [
+        { "path": "rag_python/rag_eval/evaluate.py", "line": 283, "label": "main" },
+        { "path": "rag_python/rag_eval/evaluate.py", "line": 221, "label": "scoring loop" }
+      ]
+    },
+    {
+      "id": "chunkIndexer",
+      "type": "backend",
+      "label": "Chunk + Index Loop",
+      "sublabel": "Recursive splitter + Chroma",
+      "pos": [785, 335],
+      "size": [175, 78],
+      "tag": "4 configs",
+      "sources": [
+        { "path": "rag_python/rag_eval/evaluate.py", "line": 138, "label": "retrieval loop" },
+        { "path": "rag_python/rag_eval/evaluate.py", "line": 107, "label": "Chroma store" }
+      ]
+    },
+    {
+      "id": "gemini",
+      "type": "external",
+      "label": "Google Gemini APIs",
+      "sublabel": "chat + embeddings",
+      "pos": [785, 160],
+      "size": [175, 70],
+      "tag": "external service",
+      "sources": [
+        { "path": "rag_python/rag_eval/evaluate.py", "line": 31, "label": "model constants" },
+        { "path": "rag_python/rag_eval/generate_dataset.py", "line": 27, "label": "model constants" }
+      ]
+    },
+    {
+      "id": "ragas",
+      "type": "external",
+      "label": "RAGAS Library",
+      "sublabel": "testset generation + metrics",
+      "pos": [1020, 335],
+      "size": [175, 78],
+      "sources": [
+        { "path": "rag_python/rag_eval/evaluate.py", "line": 229, "label": "ragas.evaluate" },
+        { "path": "rag_python/rag_eval/generate_dataset.py", "line": 117, "label": "testset generator" }
+      ]
+    },
+    {
+      "id": "localOutputs",
+      "type": "database",
+      "label": "Local Outputs",
+      "sublabel": "JSON, Chroma, CSV",
+      "pos": [1020, 535],
+      "size": [175, 78],
+      "sources": [
+        { "path": "rag_python/rag_eval/evaluate.py", "line": 201, "label": "retrieval cache" },
+        { "path": "rag_python/rag_eval/evaluate.py", "line": 315, "label": "CSV export" }
+      ]
+    },
+    {
+      "id": "webSources",
+      "type": "external",
+      "label": "Web Source Docs",
+      "sublabel": "configured URLs",
+      "pos": [305, 60],
+      "size": [175, 66],
+      "sources": [
+        { "path": "rag_python/rag_eval/langsmith_eval.py", "line": 42, "label": "examples JSON" },
+        { "path": "rag_python/rag_eval/langsmith_eval.py", "line": 147, "label": "WebBaseLoader" }
+      ]
+    },
+    {
+      "id": "langsmithRunner",
+      "type": "backend",
+      "label": "LangSmith Runner",
+      "sublabel": "traced RAG bot + evaluators",
+      "pos": [545, 60],
+      "size": [175, 70],
+      "tag": "parallel track",
+      "sources": [
+        { "path": "rag_python/rag_eval/langsmith_eval.py", "line": 143, "label": "RAG bot" },
+        { "path": "rag_python/rag_eval/langsmith_eval.py", "line": 206, "label": "evaluators" }
+      ]
+    },
+    {
+      "id": "langsmithCloud",
+      "type": "cloud",
+      "label": "LangSmith Cloud",
+      "sublabel": "traces + feedback",
+      "pos": [1020, 60],
+      "size": [175, 70],
+      "tag": "external service",
+      "sources": [
+        { "path": "rag_python/rag_eval/langsmith_eval.py", "line": 181, "label": "dataset sync" },
+        { "path": "rag_python/rag_eval/langsmith_eval.py", "line": 309, "label": "client.evaluate" }
+      ]
+    }
+  ],
+  "boundaries": [
+    {
+      "kind": "region",
+      "label": "Local rag_python workspace",
+      "wraps": ["cli", "env", "localInputs", "datasetGen", "evaluator", "chunkIndexer", "localOutputs"],
+      "pad": 34
+    },
+    {
+      "kind": "security-group",
+      "label": "External APIs and web data",
+      "wraps": ["webSources", "gemini", "ragas", "langsmithCloud"],
+      "pad": 30
+    }
+  ],
+  "connections": [
+    {
+      "id": "cli-to-inputs",
+      "from": "cli",
+      "to": "localInputs",
+      "label": "read args + files",
+      "variant": "emphasis",
+      "labelDy": 63
+    },
+    {
+      "id": "inputs-to-evaluator",
+      "from": "localInputs",
+      "to": "evaluator",
+      "label": "questions + docs",
+      "variant": "emphasis",
+      "labelDy": 63
+    },
+    {
+      "id": "evaluator-to-indexer",
+      "from": "evaluator",
+      "to": "chunkIndexer",
+      "label": "chunk configs",
+      "variant": "emphasis",
+      "labelDy": 63
+    },
+    {
+      "id": "indexer-to-gemini",
+      "from": "chunkIndexer",
+      "to": "gemini",
+      "label": "embed + answer calls",
+      "variant": "security"
+    },
+    {
+      "id": "indexer-to-ragas",
+      "from": "chunkIndexer",
+      "to": "ragas",
+      "label": "answers + contexts",
+      "variant": "emphasis",
+      "labelDy": 63
+    },
+    {
+      "id": "ragas-to-outputs",
+      "from": "ragas",
+      "to": "localOutputs",
+      "label": "aggregate metrics",
+      "variant": "emphasis",
+      "labelDy": 24
+    },
+    {
+      "id": "env-to-cli",
+      "from": "env",
+      "to": "cli",
+      "label": "API keys",
+      "variant": "security",
+      "fromSide": "bottom",
+      "toSide": "top",
+      "labelAt": [145, 286]
+    },
+    {
+      "id": "datasetgen-to-inputs",
+      "from": "datasetGen",
+      "to": "localInputs",
+      "label": "Excel + JSON cache",
+      "variant": "dashed"
+    },
+    {
+      "id": "web-to-langsmith-runner",
+      "from": "webSources",
+      "to": "langsmithRunner",
+      "label": "load + split",
+      "variant": "dashed"
+    },
+    {
+      "id": "langsmith-to-gemini",
+      "from": "langsmithRunner",
+      "to": "gemini",
+      "label": "RAG + grader calls",
+      "variant": "security"
+    },
+    {
+      "id": "langsmith-to-cloud",
+      "from": "langsmithRunner",
+      "to": "langsmithCloud",
+      "label": "traces + feedback",
+      "variant": "dashed"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "cyan",
+      "title": "Primary RAGAS path",
+      "items": [
+        "uv run rag-evaluate loads Excel questions and either the JSON doc cache or PDF fallback.",
+        "Chunk configs build or reuse Chroma, retrieve k=2 contexts, call Gemini, and write RAGAS CSV scores."
+      ]
+    },
+    {
+      "dot": "emerald",
+      "title": "Prep, boundaries, and variants",
+      "items": [
+        "uv run rag-generate-dataset slices PDF pages 48:100 by default, chunks them, and caches source text as JSON.",
+        "Local code owns artifacts; Gemini receives prompt/context text; LangSmith stores hosted datasets, traces, and feedback."
+      ]
+    }
+  ]
+}
